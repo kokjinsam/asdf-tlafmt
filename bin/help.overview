@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+
+cat <<'EOF'
+Installs tlafmt, a formatter for TLA+ specs, from official GitHub release archives.
+EOF

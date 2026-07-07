@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+
+cat <<'EOF'
+tlafmt: https://github.com/domodwyer/tlafmt
+EOF

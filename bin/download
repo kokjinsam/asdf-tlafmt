@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+plugin_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib/utils.bash
+source "$plugin_dir/lib/utils.bash"
+
+require_command curl
+
+version="${ASDF_INSTALL_VERSION:-}"
+download_path="${ASDF_DOWNLOAD_PATH:-}"
+
+version="${version#v}"
+
+[[ -n "$version" ]] || fail "ASDF_INSTALL_VERSION is required"
+[[ -n "$download_path" ]] || fail "ASDF_DOWNLOAD_PATH is required"
+
+asset_name="$(tlafmt_asset_name "$version")"
+release_url="$TLAFMT_RELEASE_BASE_URL/v$version"
+checksums_file="$asset_name.sha256sum"
+
+download_file "$release_url/$asset_name" "$download_path/$asset_name" ||
+  fail "could not download tlafmt $version"
+
+download_file "$release_url/$checksums_file" "$download_path/$checksums_file" ||
+  fail "could not download checksums for tlafmt $version"
+
+verify_checksum "$download_path/$checksums_file" "$download_path/$asset_name"

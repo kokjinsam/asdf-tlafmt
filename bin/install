@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+plugin_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib/utils.bash
+source "$plugin_dir/lib/utils.bash"
+
+install_path="${ASDF_INSTALL_PATH:-}"
+download_path="${ASDF_DOWNLOAD_PATH:-}"
+version="${ASDF_INSTALL_VERSION:-}"
+
+version="${version#v}"
+
+[[ -n "$install_path" ]] || fail "ASDF_INSTALL_PATH is required"
+[[ -n "$download_path" ]] || fail "ASDF_DOWNLOAD_PATH is required"
+[[ -n "$version" ]] || fail "ASDF_INSTALL_VERSION is required"
+
+asset_name="$(tlafmt_asset_name "$version")"
+archive="$download_path/$asset_name"
+
+[[ -s "$archive" ]] || fail "missing downloaded $asset_name"
+
+case "$archive" in
+*.zip)
+  require_command unzip
+  ;;
+*.tar.gz)
+  require_command tar
+  ;;
+*)
+  fail "unsupported archive type: $asset_name"
+  ;;
+esac
+
+install_parent="$(dirname -- "$install_path")"
+mkdir -p "$install_parent"
+tmp_install="$(mktemp -d "$install_path.tmp.XXXXXX")"
+tmp_extract="$(mktemp -d "$install_path.extract.XXXXXX")"
+
+cleanup() {
+  rm -rf "$tmp_install" "$tmp_extract"
+}
+trap cleanup EXIT
+
+case "$archive" in
+*.zip)
+  unzip -q "$archive" -d "$tmp_extract"
+  ;;
+*.tar.gz)
+  tar -xzf "$archive" -C "$tmp_extract"
+  ;;
+esac
+
+binary="$(find "$tmp_extract" -type f \( -name "tlafmt" -o -name "tlafmt_*" -o -name "tlafmt_*.exe" \) | head -n 1)"
+[[ -n "$binary" && -s "$binary" ]] || fail "tlafmt binary not found in $asset_name"
+
+mkdir -p "$tmp_install/bin"
+cp "$binary" "$tmp_install/bin/tlafmt"
+chmod +x "$tmp_install/bin/tlafmt"
+
+rm -rf "$install_path"
+mv "$tmp_install" "$install_path"
+trap - EXIT
+rm -rf "$tmp_extract"
+
+printf "tlafmt %s installed to %s\n" "$version" "$install_path"

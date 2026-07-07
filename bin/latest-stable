@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+plugin_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+query="${1:-}"
+
+if [[ -n "$query" ]]; then
+  "$plugin_dir/bin/list-all" | awk -v query="$query" 'index($0, query) == 1' | tail -n 1
+else
+  "$plugin_dir/bin/list-all" | tail -n 1
+fi

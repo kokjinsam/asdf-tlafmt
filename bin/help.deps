@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+cat <<'EOF'
+curl
+git
+tar or unzip
+sha256sum or shasum
+EOF
